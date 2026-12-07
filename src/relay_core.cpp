@@ -134,4 +134,151 @@ std::vector<Cell> reachableCells(
     return runBfs(terrain, start, blocked, std::nullopt).order;
 }
 
+// ===================== Task 2: plans =====================
+
+namespace {
+
+int indexOf(Robot robot) { return static_cast<int>(robot); }
+
+} // namespace
+
+std::vector<Plans::Command>& commandsOf(Plans& plans, Robot robot) {
+    switch (robot) {
+        case Robot::Engineer: return plans.engineer;
+        case Robot::Scout: return plans.scout;
+        case Robot::Runner: return plans.runner;
+    }
+    return plans.runner;
+}
+
+const std::vector<Plans::Command>& commandsOf(const Plans& plans, Robot robot) {
+    switch (robot) {
+        case Robot::Engineer: return plans.engineer;
+        case Robot::Scout: return plans.scout;
+        case Robot::Runner: return plans.runner;
+    }
+    return plans.runner;
+}
+
+PlanEditor::PlanEditor(const Level& level) : level_(level) {}
+
+PlanEditor::PlanEditor(const Level& level, const Plans& initial)
+    : level_(level), plans_(initial) {}
+
+Cell PlanEditor::plannedEnd(Robot robot) const {
+    const auto& list = commandsOf(plans_, robot);
+    for (auto it = list.rbegin(); it != list.rend(); ++it) {
+        if (*it) return **it; // last Move; Waits do not change the position
+    }
+    return startOf(level_, robot);
+}
+
+bool PlanEditor::appendDestination(Robot robot, Cell goal) {
+    const auto route = findPath(level_, plannedEnd(robot), goal);
+    if (!route) return false;                 // wall, out of bounds, unreachable
+    auto& list = commandsOf(plans_, robot);
+    for (Cell step : *route) list.push_back(step); // each coordinate is one Move
+    return true;                              // zero-length route adds nothing
+}
+
+void PlanEditor::appendWait(Robot robot) {
+    commandsOf(plans_, robot).push_back(std::nullopt);
+}
+
+void PlanEditor::clear(Robot robot) { commandsOf(plans_, robot).clear(); }
+
+void PlanEditor::clearAll() { plans_ = Plans{}; }
+
+const std::vector<Plans::Command>& PlanEditor::commands(Robot robot) const {
+    return commandsOf(plans_, robot);
+}
+
+// ===================== Task 2: command execution =====================
+
+bool Simulation::gateOpen() const { return pos_[indexOf(Robot::Engineer)] == level_.plate; }
+
+Cell Simulation::position(Robot robot) const { return pos_[indexOf(robot)]; }
+
+const CommandQueue& Simulation::queue(Robot robot) const { return queues_[indexOf(robot)]; }
+
+std::string Simulation::blockedReason(Robot robot, Cell target) const {
+    const Cell from = pos_[indexOf(robot)];
+    if (!inBounds(level_.terrain, target)) return "out of bounds";
+    if (std::abs(from.row - target.row) + std::abs(from.col - target.col) != 1) {
+        return "not adjacent";
+    }
+    if (!isFloor(level_.terrain, target)) return "wall";
+    for (int i = 0; i < robotCount; ++i) {
+        if (i != indexOf(robot) && pos_[i] == target) {
+            return std::string("occupied by ") + robotName(static_cast<Robot>(i));
+        }
+    }
+    if (cart_ == target) return "occupied by cart";
+    if (target == level_.gate && !gateOpen()) return "closed gate";
+    return "";
+}
+
+void Simulation::applyTileEffects(Robot robot) {
+    const Cell at = pos_[indexOf(robot)];
+    if (robot == Robot::Scout && at == level_.switchTile) frozen_ = true;
+    if (robot == Robot::Runner) {
+        if (at == level_.core) hasCore_ = true;
+        if (at == level_.exit && hasCore_) delivered_ = true;
+    }
+    // The gate needs no stored state: it is open exactly while the Engineer
+    // stands on the plate, so leaving closes it immediately.
+}
+
+ActionRecord Simulation::executeFront(Robot robot) {
+    const int i = indexOf(robot);
+    ActionRecord record;
+    record.robot = robot;
+    record.from = pos_[i];
+    record.target = pos_[i];
+
+    CommandQueue& q = queues_[i];
+    if (q.empty()) {
+        record.kind = ActionKind::Idle; // stay put, queue stays empty
+        return record;
+    }
+    if (!q.front()) {
+        q.pop_front();
+        record.kind = ActionKind::Wait;
+        return record;
+    }
+
+    const Cell target = *q.front();
+    record.target = target;
+    const std::string reason = blockedReason(robot, target);
+    if (!reason.empty()) {
+        record.kind = ActionKind::Blocked; // Move stays at the front for a retry
+        record.reason = reason;
+        return record;
+    }
+    pos_[i] = target;
+    q.pop_front();
+    record.kind = ActionKind::Move;
+    applyTileEffects(robot);
+    return record;
+}
+
+Simulation::Simulation(const Level& level) : level_(level) { reset(); }
+
+void Simulation::reset() {
+    pos_ = {level_.engineer, level_.scout, level_.runner};
+    cart_ = level_.cartParking;
+    frozen_ = false;
+    hasCore_ = false;
+    delivered_ = false;
+    for (auto& q : queues_) q.clear();
+}
+
+void Simulation::start(const Plans& plans) {
+    reset();
+    for (int i = 0; i < robotCount; ++i) {
+        const auto& list = commandsOf(plans, static_cast<Robot>(i));
+        queues_[i].assign(list.begin(), list.end()); // copy; edits do not leak in
+    }
+}
+
 } // namespace relay

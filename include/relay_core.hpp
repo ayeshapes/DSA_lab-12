@@ -48,4 +48,83 @@ std::optional<std::vector<Cell>> findPath(const Level& level, Cell start, Cell g
 std::vector<Cell> reachableCells(
     const Terrain& terrain, Cell start, std::optional<Cell> blocked = std::nullopt);
 
+// ============== Task 2: editable plans and FIFO command queues ==============
+
+std::vector<Plans::Command>& commandsOf(Plans& plans, Robot robot);
+const std::vector<Plans::Command>& commandsOf(const Plans& plans, Robot robot);
+
+// Editable command list per robot. A Move is a destination cell, a Wait is
+// std::nullopt. Every edit that fails leaves the plan unchanged.
+class PlanEditor {
+public:
+    explicit PlanEditor(const Level& level);
+    PlanEditor(const Level& level, const Plans& initial); // start from an existing plan
+
+    // Appends the BFS route from the robot's planned endpoint. Returns false
+    // (plan untouched) for a wall, out-of-bounds or unreachable target.
+    // Selecting the current endpoint succeeds and adds zero moves.
+    bool appendDestination(Robot robot, Cell goal);
+    void appendWait(Robot robot);   // one idle tick, endpoint unchanged
+    void clear(Robot robot);        // only this robot's list
+    void clearAll();
+
+    Cell plannedEnd(Robot robot) const; // last Move destination, else the start
+    const std::vector<Plans::Command>& commands(Robot robot) const;
+    const Plans& plans() const { return plans_; }
+
+private:
+    Level level_;
+    Plans plans_;
+};
+
+using CommandQueue = std::deque<Plans::Command>;
+
+enum class ActionKind { Move, Wait, Idle, Blocked };
+
+struct ActionRecord {
+    Robot robot = Robot::Engineer;
+    ActionKind kind = ActionKind::Idle;
+    Cell from{0, 0};
+    Cell target{0, 0};       // attempted destination for Move / Blocked
+    std::string reason;      // only for Blocked: "closed gate", "wall", ...
+};
+
+class Simulation {
+public:
+    explicit Simulation(const Level& level);
+
+    // Copies the editable lists into three FIFO queues and restores the
+    // initial level state.
+    void start(const Plans& plans);
+    void reset();
+
+    // Executes the command at the front of one robot's queue:
+    //   legal Move   -> move, apply tile effects, pop
+    //   blocked Move -> stay, record the reason, keep the Move for a retry
+    //   Wait         -> stay one tick, pop
+    //   empty queue  -> stay, stays empty
+    ActionRecord executeFront(Robot robot);
+
+    bool gateOpen() const;               // Engineer standing on the plate
+    Cell position(Robot robot) const;
+    Cell cart() const { return cart_; }
+    bool cartFrozen() const { return frozen_; }
+    bool runnerHasCore() const { return hasCore_; }
+    bool delivered() const { return delivered_; }
+    const CommandQueue& queue(Robot robot) const;
+    const Level& level() const { return level_; }
+
+private:
+    std::string blockedReason(Robot robot, Cell target) const;
+    void applyTileEffects(Robot robot);
+
+    Level level_;
+    std::array<Cell, robotCount> pos_;
+    Cell cart_;
+    bool frozen_ = false;
+    bool hasCore_ = false;
+    bool delivered_ = false;
+    std::array<CommandQueue, robotCount> queues_;
+};
+
 } // namespace relay

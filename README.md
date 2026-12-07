@@ -64,9 +64,9 @@ The project leaves the practice grid, click handling, playback controls, BFS, co
 4. Pass the level, direct plans, and your `ReplayHooks` to `validateReplay()`. Your `start` callback creates fresh simulation state and copies the supplied commands into its queues. Your `step` callback executes one tick and reports Running, Delivered, or Failed. Use a separate simulation instance for these trials so the player’s board stays untouched.
 5. The helper tries Scout delays from 0 through 11. It returns the first winning plan and delivery tick, or an empty result. Try the next placement after a rejected replay. If all placements fail, the generator can try the next maze.
 
-## Progress: through Task 1
+## Progress: through Task 2
 
-Task 1 is done: terrain is stored apart from moving objects (`Level`), and `findPath()` in `src/relay_core.cpp` is a BFS (up, right, down, left; visited on enqueue; parents followed back; start tile omitted). Walls, out-of-bounds and unreachable targets give no route, and the current tile gives zero moves.
+Task 2 is done: `PlanEditor` keeps one editable command list per robot (routes appended from the planned endpoint, Wait, per-robot Clear Plan, rejected edits change nothing). `Simulation::start()` copies the lists into three FIFO queues and `executeFront()` applies the move / blocked / wait / empty rules.
 
 ### Console checks (no raylib needed)
 
@@ -76,5 +76,5 @@ cmake --build build-core
 ctest --test-dir build-core --output-on-failure
 ```
 
-On a single-configuration generator run a check directly, for example `./build-core/task1_check`.
+On a single-configuration generator run a check directly, for example `./build-core/task2_check`.
 With a Visual Studio generator add `--config Debug` to the build and test commands and run `build-core\Debug\<check>.exe`.
