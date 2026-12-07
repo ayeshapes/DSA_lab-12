@@ -1,0 +1,510 @@
+
+==================== Successful plan: Engineer B2,Wait,Wait,A2 | Scout B4 | Runner B3,C3,D3,E3 ====================
+tick 0
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 R . G o X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 1
+  Engineer moves A2->B2  [next: Wait]
+  Scout moves A4->B4  [next: -]
+  Runner moves A3->B3  [next: C3]
+  Cart E4 (frozen) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . R g o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 2
+  Engineer waits at B2  [next: Wait]
+  Scout idle at B4  [next: -]
+  Runner moves B3->C3  [next: D3]
+  Cart E4 (frozen) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . R o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 3
+  Engineer waits at B2  [next: A2]
+  Scout idle at B4  [next: -]
+  Runner moves C3->D3  [next: E3]
+  Cart E4 (frozen) | Gate open | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . g R X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 4
+  Engineer moves B2->A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner moves D3->E3  [next: -]
+  Cart E4 (frozen) | Gate closed | Core carried | Result Delivered
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G . R 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+=> Delivered at tick 4
+
+==================== Broken plan: Engineer B2,A2 (no waits) ====================
+tick 0
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 R . G o X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 1
+  Engineer moves A2->B2  [next: A2]
+  Scout moves A4->B4  [next: -]
+  Runner moves A3->B3  [next: C3]
+  Cart E4 (frozen) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . R g o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 2
+  Engineer moves B2->A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 3
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 4
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 5
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 6
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 7
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 8
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 9
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 10
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 11
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 12
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at B3: C3 blocked by closed gate (Move retained)  [next: C3]
+  Cart E4 (frozen) | Gate closed | Core not collected | Result Failed
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . R G o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+=> Failed at tick 12
+
+==================== Repair: fewest Engineer waits between B2 and A2 ====================
+0 wait(s): Failed at tick 12
+1 wait(s): Delivered at tick 4
+Minimum waits = 1
+tick 0
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 R . G o X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 1
+  Engineer moves A2->B2  [next: Wait]
+  Scout moves A4->B4  [next: -]
+  Runner moves A3->B3  [next: C3]
+  Cart E4 (frozen) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . R g o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 2
+  Engineer waits at B2  [next: A2]
+  Scout idle at B4  [next: -]
+  Runner moves B3->C3  [next: D3]
+  Cart E4 (frozen) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . R o X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 3
+  Engineer moves B2->A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner moves C3->D3  [next: E3]
+  Cart E4 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R X 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 4
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner moves D3->E3  [next: -]
+  Cart E4 (frozen) | Gate closed | Core carried | Result Delivered
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G . R 
+  4 . S # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+=> Delivered at tick 4
+
+==================== Check: clear the Scout plan ====================
+tick 0
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 R . G o X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 1
+  Engineer moves A2->B2  [next: Wait]
+  Scout idle at A4  [next: -]
+  Runner moves A3->B3  [next: C3]
+  Cart E3 (moved) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . R g o C 
+  4 S w # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 2
+  Engineer waits at B2  [next: Wait]
+  Scout idle at A4  [next: -]
+  Runner moves B3->C3  [next: D3]
+  Cart E4 (moved) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . R o X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 3
+  Engineer waits at B2  [next: A2]
+  Scout idle at A4  [next: -]
+  Runner moves C3->D3  [next: E3]
+  Cart E3 (moved) | Gate open | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . g R C 
+  4 S w # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 4
+  Engineer moves B2->A2  [next: -]
+  Scout idle at A4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E4 (moved) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 5
+  Engineer idle at A2  [next: -]
+  Scout idle at A4  [next: -]
+  Runner moves D3->E3  [next: -]
+  Cart E4 (stayed) | Gate closed | Core carried | Result Delivered
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G . R 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+=> Delivered at tick 5
+
+==================== Check: delay the Scout by one tick ====================
+tick 0
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 R . G o X 
+  4 S w # # C 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 1
+  Engineer moves A2->B2  [next: Wait]
+  Scout waits at A4  [next: B4]
+  Runner moves A3->B3  [next: C3]
+  Cart E3 (moved) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . R g o C 
+  4 S w # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 2
+  Engineer waits at B2  [next: Wait]
+  Scout moves A4->B4  [next: -]
+  Runner moves B3->C3  [next: D3]
+  Cart E3 (frozen) | Gate open | Core not collected | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . R o C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 3
+  Engineer waits at B2  [next: A2]
+  Scout idle at B4  [next: -]
+  Runner moves C3->D3  [next: E3]
+  Cart E3 (frozen) | Gate open | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 . E # # # 
+  3 . . g R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 4
+  Engineer moves B2->A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 5
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 6
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 7
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 8
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 9
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 10
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 11
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Running
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+Tick 12
+  Engineer idle at A2  [next: -]
+  Scout idle at B4  [next: -]
+  Runner at D3: E3 blocked: occupied by cart (Move retained)  [next: E3]
+  Cart E3 (frozen) | Gate closed | Core carried | Result Failed
+    A B C D E 
+  1 # # # # # 
+  2 E P # # # 
+  3 . . G R C 
+  4 . S # # . 
+  5 # # # # # 
+  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate  o core  X exit  # wall
+=> Failed at tick 12
+
+==================== Check: append waypoint C2 (a wall) ====================
+append C2 -> rejected
+Runner plan still has 4 commands
+
+==================== Check: reset and repeat ====================
+Run 1 and run 2 traces identical: yes (Delivered at tick 4)
+task4_traces: 23/23 checks passed
