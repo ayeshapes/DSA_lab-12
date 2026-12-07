@@ -64,9 +64,9 @@ The project leaves the practice grid, click handling, playback controls, BFS, co
 4. Pass the level, direct plans, and your `ReplayHooks` to `validateReplay()`. Your `start` callback creates fresh simulation state and copies the supplied commands into its queues. Your `step` callback executes one tick and reports Running, Delivered, or Failed. Use a separate simulation instance for these trials so the player’s board stays untouched.
 5. The helper tries Scout delays from 0 through 11. It returns the first winning plan and delivery tick, or an empty result. Try the next placement after a rejected replay. If all placements fail, the generator can try the next maze.
 
-## Progress: through Task 4
+## Progress: through Task 5
 
-Task 4 is done: `tests/task4_traces.cpp` traces the successful plan, the broken plan, the fewest-wait repair and the four additional checks. Output is saved in `evidence/task4_traces.txt`; predictions and the minimum-wait explanation are in `evidence/task4_notes.md`.
+Task 5 is done: `carveMaze()` in `src/maze.cpp` carves a 7 x 7 maze with iterative DFS from one `std::mt19937` (seed from user input), and verifies 9 rooms, 8 passages and 17 BFS-reachable floor tiles. Try `task5_check <seed>`.
 
 ### Console checks (no raylib needed)
 
@@ -76,5 +76,7 @@ cmake --build build-core
 ctest --test-dir build-core --output-on-failure
 ```
 
-On a single-configuration generator run a check directly, for example `./build-core/task4_traces`.
+On a single-configuration generator run a check directly, for example `./build-core/task5_check`.
 With a Visual Studio generator add `--config Debug` to the build and test commands and run `build-core\Debug\<check>.exe`.
+
+Sample output for seed 12345 is in `evidence/task5_maze_seed12345.txt`.

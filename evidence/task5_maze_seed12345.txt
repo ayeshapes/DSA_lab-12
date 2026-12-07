@@ -1,0 +1,28 @@
+Seed 12345
+Attempt 1: rooms visited 9, passages 8, reachable floor 17  [valid]
+  # # # # # # # 
+  # . . . # . # 
+  # # # . # . # 
+  # . # . . . # 
+  # . # # # . # 
+  # . . . . . # 
+  # # # # # # # 
+Attempt 2: rooms visited 9, passages 8, reachable floor 17  [valid]
+  # # # # # # # 
+  # . # . . . # 
+  # . # . # . # 
+  # . . . # . # 
+  # # # # # . # 
+  # . . . . . # 
+  # # # # # # # 
+Attempt 3: rooms visited 9, passages 8, reachable floor 17  [valid]
+  # # # # # # # 
+  # . # . . . # 
+  # . # . # . # 
+  # . # . # . # 
+  # . # . # . # 
+  # . . . # . # 
+  # # # # # # # 
+Same seed twice: identical layouts
+Seeds 1..1000: all valid = yes, distinct layouts = 14
+task5_check: 62/62 checks passed
