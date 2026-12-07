@@ -262,6 +262,8 @@ ActionRecord Simulation::executeFront(Robot robot) {
     return record;
 }
 
+// ===================== Task 3: ticks =====================
+
 Simulation::Simulation(const Level& level) : level_(level) { reset(); }
 
 void Simulation::reset() {
@@ -270,6 +272,9 @@ void Simulation::reset() {
     frozen_ = false;
     hasCore_ = false;
     delivered_ = false;
+    tick_ = 0;
+    result_ = ReplayResult::Running;
+    history_.clear();
     for (auto& q : queues_) q.clear();
 }
 
@@ -277,8 +282,140 @@ void Simulation::start(const Plans& plans) {
     reset();
     for (int i = 0; i < robotCount; ++i) {
         const auto& list = commandsOf(plans, static_cast<Robot>(i));
-        queues_[i].assign(list.begin(), list.end()); // copy; edits do not leak in
+        queues_[i].assign(list.begin(), list.end());
     }
+}
+
+bool Simulation::robotAt(Cell cell) const {
+    for (const Cell& p : pos_) {
+        if (p == cell) return true;
+    }
+    return false;
+}
+
+namespace {
+
+std::string frontName(const CommandQueue& q) {
+    if (q.empty()) return "-";
+    return q.front() ? cellName(*q.front()) : "Wait";
+}
+
+} // namespace
+
+ReplayResult Simulation::stepTick() {
+    if (result_ != ReplayResult::Running) return result_; // run is over
+
+    ++tick_;
+    TickLog log;
+    log.tick = tick_;
+
+    // Engineer, Scout, Runner in that order; each sees the earlier changes.
+    for (int i = 0; i < robotCount; ++i) {
+        log.actions[i] = executeFront(static_cast<Robot>(i));
+    }
+
+    if (delivered_) { // the Runner won: stop immediately, the cart does not move
+        result_ = ReplayResult::Delivered;
+    } else {
+        if (!frozen_) {
+            const Cell other = (cart_ == level_.cartParking) ? level_.exit : level_.cartParking;
+            if (!robotAt(other)) { // stays put if occupied
+                cart_ = other;
+                log.cartMoved = true;
+            }
+        }
+        if (tick_ >= tickLimit) result_ = ReplayResult::Failed; // deadline
+    }
+
+    log.positions = pos_;
+    log.cart = cart_;
+    log.cartFrozen = frozen_;
+    log.gateOpen = gateOpen();
+    log.hasCore = hasCore_;
+    for (int i = 0; i < robotCount; ++i) log.nextCommand[i] = frontName(queues_[i]);
+    log.result = result_;
+    history_.push_back(log);
+    return result_;
+}
+
+const char* resultName(ReplayResult result) {
+    switch (result) {
+        case ReplayResult::Running: return "Running";
+        case ReplayResult::Delivered: return "Delivered";
+        case ReplayResult::Failed: return "Failed";
+    }
+    return "?";
+}
+
+std::string describeAction(const ActionRecord& a) {
+    std::ostringstream out;
+    out << robotName(a.robot) << ' ';
+    switch (a.kind) {
+        case ActionKind::Move:
+            out << "moves " << cellName(a.from) << "->" << cellName(a.target);
+            break;
+        case ActionKind::Wait:
+            out << "waits at " << cellName(a.from);
+            break;
+        case ActionKind::Idle:
+            out << "idle at " << cellName(a.from);
+            break;
+        case ActionKind::Blocked:
+        {
+            const bool byObstacle = a.reason == "closed gate" || a.reason == "wall";
+            out << "at " << cellName(a.from) << ": " << cellName(a.target)
+                << (byObstacle ? " blocked by " : " blocked: ") << a.reason
+                << " (Move retained)";
+        }
+            break;
+    }
+    return out.str();
+}
+
+std::string formatTick(const TickLog& log) {
+    std::ostringstream out;
+    out << "Tick " << log.tick << '\n';
+    for (int i = 0; i < robotCount; ++i) {
+        out << "  " << describeAction(log.actions[i]) << "  [next: "
+            << log.nextCommand[i] << "]\n";
+    }
+    out << "  Cart " << cellName(log.cart)
+        << (log.cartFrozen ? " (frozen)" : (log.cartMoved ? " (moved)" : " (stayed)"))
+        << " | Gate " << (log.gateOpen ? "open" : "closed")
+        << " | Core " << (log.hasCore ? "carried" : "not collected")
+        << " | Result " << resultName(log.result) << '\n';
+    return out.str();
+}
+
+std::string renderBoard(const Simulation& sim) {
+    const Level& lv = sim.level();
+    const int rows = rowCount(lv.terrain);
+    const int cols = colCount(lv.terrain);
+    std::vector<std::string> grid = lv.terrain;
+    auto put = [&](Cell c, char ch) { grid[c.row][c.col] = ch; };
+
+    put(lv.plate, 'P');
+    put(lv.switchTile, 'w');
+    put(lv.exit, 'X');
+    if (!sim.runnerHasCore()) put(lv.core, 'o');
+    put(lv.gate, sim.gateOpen() ? 'g' : 'G');
+    put(sim.cart(), 'C');
+    put(sim.position(Robot::Engineer), 'E');
+    put(sim.position(Robot::Scout), 'S');
+    put(sim.position(Robot::Runner), 'R');
+
+    std::ostringstream out;
+    out << "    ";
+    for (int c = 0; c < cols; ++c) out << static_cast<char>('A' + c) << ' ';
+    out << '\n';
+    for (int r = 0; r < rows; ++r) {
+        out << "  " << (r + 1) << ' ';
+        for (int c = 0; c < cols; ++c) out << grid[r][c] << ' ';
+        out << '\n';
+    }
+    out << "  E/S/R robots  C cart  P plate  w switch  G/g closed/open gate"
+           "  o core  X exit  # wall\n";
+    return out.str();
 }
 
 } // namespace relay

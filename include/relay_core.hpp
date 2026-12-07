@@ -89,21 +89,40 @@ struct ActionRecord {
     std::string reason;      // only for Blocked: "closed gate", "wall", ...
 };
 
+// ================= Task 3: one simulation tick =================
+
+struct TickLog {
+    int tick = 0;
+    std::array<ActionRecord, robotCount> actions;
+    std::array<Cell, robotCount> positions;       // after the tick
+    Cell cart{0, 0};
+    bool cartMoved = false;
+    bool cartFrozen = false;
+    bool gateOpen = false;
+    bool hasCore = false;
+    std::array<std::string, robotCount> nextCommand; // queue fronts after the tick
+    ReplayResult result = ReplayResult::Running;
+};
+
 class Simulation {
 public:
     explicit Simulation(const Level& level);
 
     // Copies the editable lists into three FIFO queues and restores the
-    // initial level state.
+    // initial level state (tick 0, empty history).
     void start(const Plans& plans);
+    // Restores the initial level and tick 0, clears the run history and the
+    // queues. Editable plans live in PlanEditor and are untouched.
     void reset();
 
-    // Executes the command at the front of one robot's queue:
-    //   legal Move   -> move, apply tile effects, pop
-    //   blocked Move -> stay, record the reason, keep the Move for a retry
-    //   Wait         -> stay one tick, pop
-    //   empty queue  -> stay, stays empty
+    // Executes the command at the front of one robot's queue (Task 2 rules).
     ActionRecord executeFront(Robot robot);
+
+    // Advances one tick: Engineer, Scout, Runner, then the cart. Each actor
+    // sees earlier changes. A Runner win stops the tick immediately. After
+    // tick 12 an unfinished run becomes a failure. Once the run is over,
+    // further calls change nothing.
+    ReplayResult stepTick();
 
     bool gateOpen() const;               // Engineer standing on the plate
     Cell position(Robot robot) const;
@@ -111,12 +130,16 @@ public:
     bool cartFrozen() const { return frozen_; }
     bool runnerHasCore() const { return hasCore_; }
     bool delivered() const { return delivered_; }
+    int tick() const { return tick_; }
+    ReplayResult result() const { return result_; }
+    const std::vector<TickLog>& history() const { return history_; }
     const CommandQueue& queue(Robot robot) const;
     const Level& level() const { return level_; }
 
 private:
     std::string blockedReason(Robot robot, Cell target) const;
     void applyTileEffects(Robot robot);
+    bool robotAt(Cell cell) const;
 
     Level level_;
     std::array<Cell, robotCount> pos_;
@@ -124,7 +147,15 @@ private:
     bool frozen_ = false;
     bool hasCore_ = false;
     bool delivered_ = false;
+    int tick_ = 0;
+    ReplayResult result_ = ReplayResult::Running;
+    std::vector<TickLog> history_;
     std::array<CommandQueue, robotCount> queues_;
 };
+
+const char* resultName(ReplayResult result);
+std::string describeAction(const ActionRecord& action);
+std::string formatTick(const TickLog& log);       // one console trace line
+std::string renderBoard(const Simulation& sim);   // ASCII board + legend
 
 } // namespace relay

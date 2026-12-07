@@ -15,7 +15,7 @@ target_link_libraries(relay_core PUBLIC relay_support)
 
 # Console checks (no raylib needed).
 enable_testing()
-foreach(check task1_check task2_check)
+foreach(check task1_check task2_check task3_check)
     add_executable(${check} tests/${check}.cpp)
     target_link_libraries(${check} PRIVATE relay_core)
     add_test(NAME ${check} COMMAND ${check} 12345)
