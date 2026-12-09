@@ -13,6 +13,10 @@ namespace relay {
 
 enum class MapSource { Fixed, Generated };
 
+// Board pixel -> cell. Subtract the board origin, divide by the tile size and
+// round down. Returns std::nullopt for any point outside the board.
+std::optional<Cell> pixelToCell(float x, float y, float originX, float originY,
+                                float tileSize, int rows, int cols);
 
 
 class Game {
@@ -38,6 +42,21 @@ public:
     void previewStep();
     void previewReset();
 
+    // ---------------- Task 8: planning ----------------
+    const PlanEditor& editor() const { return editor_; }
+    std::optional<Robot> selected() const { return selected_; }
+    std::optional<Robot> robotAt(Cell cell) const;
+
+    void select(Robot robot);
+    void deselect();
+    // Click on a board cell. A robot's cell selects it (when nothing is selected,
+    // or when it is a different robot); any other cell is a destination for the
+    // selected robot. `forceDestination` (Shift+click) never changes the selection.
+    void clickCell(Cell cell, bool forceDestination = false);
+    bool planDestination(Cell destination); // BFS route from the planned endpoint
+    bool addWait();                          // one idle tick for the selected robot
+    bool clearPlan();                        // only the selected robot's list
+    bool loadReplayPlan();                   // generated maps: the validated winning plan
 
 
 private:
@@ -52,6 +71,8 @@ private:
     Plans replay_;      // validated winning plan of a generated map
     bool hasReplay_ = false;
     bool previewing_ = false;
+    PlanEditor editor_;
+    std::optional<Robot> selected_;
 };
 
 } // namespace relay

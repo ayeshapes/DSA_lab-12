@@ -1,0 +1,4 @@
+Generated map: seed 12345, accepted attempt 5, replay delivers on tick 11
+Generated map: seed 12345, accepted attempt 5, replay delivers on tick 11
+Edge tile F6 planned from Runner at F2 (4 moves)
+task8_check: 49/49 checks passed

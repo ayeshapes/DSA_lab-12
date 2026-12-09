@@ -64,14 +64,17 @@ The project leaves the practice grid, click handling, playback controls, BFS, co
 4. Pass the level, direct plans, and your `ReplayHooks` to `validateReplay()`. Your `start` callback creates fresh simulation state and copies the supplied commands into its queues. Your `step` callback executes one tick and reports Running, Delivered, or Failed. Use a separate simulation instance for these trials so the player’s board stays untouched.
 5. The helper tries Scout delays from 0 through 11. It returns the first winning plan and delivery tick, or an empty result. Try the next placement after a rejected replay. If all placements fail, the generator can try the next maze.
 
-## Progress: through Task 7
+## Progress: through Task 8
 
-Task 7 is done: the raylib window draws the current game state (`src/ui.cpp`), driven by the raylib-free `Game` class (`include/game.hpp`, `src/game.cpp`).
+Task 8 is done: mouse planning. `Game::clickCell()` holds the rules, `pixelToCell()` converts a click to a row and column (subtract the board origin, divide by the tile size, round down; clicks outside the board are ignored).
 
-- Board size comes from the loaded map (5 x 5 fixed, 7 x 7 generated). Walls, plate, switch, exit, cart parking, gate (solid when closed, outline when open), core, labelled robot circles, cart (green moving / blue frozen), and a gold ring on the Runner while it carries the core.
-- Controls: **Fixed map** loads the training map. Type a seed and press **Generate** (or Enter) for a generated map. The seed and accepted attempt are shown in the header.
-- **Preview step / Preview reset** step the built-in reference plan so every drawn state can be seen. Task 9 replaces them with the real playback controls.
-- `src/warmup.cpp` (target `warmup`) is the raylib warm-up: 5 x 5 grid, tile selection, tick counter with Run / Pause / Step.
+- Click a robot (or its row in the PLANS list) to select it. Click a tile to append the BFS route from its planned endpoint. The route is drawn in the robot's colour and numbered for the selected robot.
+- Clicking a different robot switches the selection. **Shift+click** always plans a destination (use it to target another robot's tile). Right-click deselects.
+- **Wait** appends one idle tick. **Clear Plan** empties only the selected robot's list. **Load replay** fills the plans with the validated winning plan of a generated map.
+- Walls, out-of-bounds and unreachable tiles are rejected and the plan stays unchanged. Switching maps clears all plans.
+- Until Task 9, **Preview step / Preview reset** still step the built-in reference plan.
+
+Console check: `task8_check` (output in `evidence/task8_planning_checks.txt`).
 
 ## Build and run the window
 
@@ -80,7 +83,7 @@ cmake -S . -B build -DRELAY_RAYLIB_SOURCE_DIR="C:/path/to/raylib"
 cmake --build build --config Debug
 ```
 
-Run `build\Debug\core_relay.exe` (Visual Studio) or `build/core_relay`. The console checks are listed below.
+Run `build\Debug\core_relay.exe` (Visual Studio) or `build/core_relay`.
 
 ### Console checks (no raylib needed)
 

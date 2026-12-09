@@ -233,6 +233,47 @@ void drawRobots(const Game& game, const Layout& l) {
     }
 }
 
+void drawPlans(const Game& game, const Layout& l) {
+    const Level& lv = game.level();
+    for (int i = 0; i < robotCount; ++i) {
+        const Robot robot = static_cast<Robot>(i);
+        const bool chosen = game.selected() && *game.selected() == robot;
+        Color color = robotColor(robot);
+        color.a = chosen ? 255 : 110;
+        const float shift = (i - 1) * 6.0f; // keep overlapping routes visible
+        std::vector<Vector2> pts;
+        Vector2 p = centerOf(startOf(lv, robot), l);
+        pts.push_back({p.x + shift, p.y + shift});
+        for (const auto& command : game.editor().commands(robot)) {
+            if (!command) continue; // a Wait does not move
+            p = centerOf(*command, l);
+            pts.push_back({p.x + shift, p.y + shift});
+        }
+        for (std::size_t k = 1; k < pts.size(); ++k) {
+            DrawLineEx(pts[k - 1], pts[k], chosen ? 4.0f : 3.0f, color);
+            DrawCircleV(pts[k], 4.0f, color);
+            if (chosen) {
+                const std::string n = std::to_string(k);
+                DrawText(n.c_str(), static_cast<int>(pts[k].x) + 5, static_cast<int>(pts[k].y) - 16, 13, kInk);
+            }
+        }
+    }
+    if (game.selected()) { // selection ring and planned endpoint
+        const Robot robot = *game.selected();
+        const Vector2 c = centerOf(game.sim().position(robot), l);
+        DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), l.tile * 0.28f + 7, kInk);
+        DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), l.tile * 0.28f + 8, kInk);
+        const Rectangle end = tileRect(game.editor().plannedEnd(robot), l);
+        DrawRectangleLinesEx(Rectangle{end.x + 2, end.y + 2, end.width - 4, end.height - 4}, 3.0f, robotColor(robot));
+    }
+}
+
+void drawHover(const Layout& l) {
+    const auto cell = pixelToCell(static_cast<float>(GetMouseX()), static_cast<float>(GetMouseY()),
+                                  kBoardX, kBoardY, l.tile, l.rows, l.cols);
+    if (!cell) return;
+    DrawRectangleLinesEx(tileRect(*cell, l), 2.0f, Color{60, 60, 60, 120});
+}
 
 
 // ============================ panel ============================
@@ -299,6 +340,34 @@ void drawPreviewControls(Game& game, int y) {
     if (button({static_cast<float>(kPanelX + 130), static_cast<float>(y + 22), 120, 30}, "Preview reset")) game.previewReset();
 }
 
+void drawPlanRows(Game& game, int y) {
+    header("PLANS (one row per robot)", y);
+    y += 22;
+    for (int i = 0; i < robotCount; ++i) {
+        const Robot robot = static_cast<Robot>(i);
+        const Rectangle row{static_cast<float>(kPanelX), static_cast<float>(y), static_cast<float>(kPanelW), 44.0f};
+        const bool chosen = game.selected() && *game.selected() == robot;
+        DrawRectangleRec(row, chosen ? Color{255, 244, 200, 255} : Color{246, 246, 248, 255});
+        DrawRectangleLinesEx(row, chosen ? 2.0f : 1.0f, chosen ? robotColor(robot) : kGrid);
+        DrawCircleV({row.x + 18, row.y + 22}, 12, robotColor(robot));
+        drawCentered(robotLetter(robot), {row.x + 18, row.y + 22}, 14, WHITE);
+        DrawText(robotName(robot), static_cast<int>(row.x) + 38, static_cast<int>(row.y) + 5, 15, kInk);
+        DrawText(planText(game.editor().commands(robot)).c_str(), static_cast<int>(row.x) + 38,
+                 static_cast<int>(row.y) + 24, 14, kMuted);
+        if (CheckCollisionPointRec(GetMousePosition(), row) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            game.select(robot);
+        }
+        y += 50;
+    }
+    const bool haveSel = game.selected().has_value();
+    const bool editable = true;
+    if (button({static_cast<float>(kPanelX), static_cast<float>(y), 90, 30}, "Wait", haveSel && editable)) game.addWait();
+    if (button({static_cast<float>(kPanelX + 100), static_cast<float>(y), 110, 30}, "Clear Plan", haveSel && editable)) game.clearPlan();
+    if (button({static_cast<float>(kPanelX + 220), static_cast<float>(y), 130, 30}, "Load replay",
+               editable && game.source() == MapSource::Generated)) {
+        game.loadReplayPlan();
+    }
+}
 
 
 } // namespace
@@ -307,6 +376,13 @@ void uiFrame(Game& game, UiState& ui) {
     const Layout l = layoutFor(game.level());
 
     // ---- input ----
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        // Ignore clicks outside the board; otherwise convert pixels to row/column.
+        const auto cell = pixelToCell(static_cast<float>(GetMouseX()), static_cast<float>(GetMouseY()),
+                                      kBoardX, kBoardY, l.tile, l.rows, l.cols);
+        if (cell) game.clickCell(*cell, IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT));
+    }
+    if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) game.deselect();
 
     // ---- draw ----
     ClearBackground(Color{250, 249, 245, 255});
@@ -319,16 +395,21 @@ void uiFrame(Game& game, UiState& ui) {
 
     drawLabels(l);
     drawTiles(game, l);
+    drawPlans(game, l);
     drawCart(game, l);
     drawRobots(game, l);
+    drawHover(l);
 
     const int boardBottom = kBoardY + static_cast<int>(l.rows * l.tile);
     DrawText("E Engineer   S Scout   R Runner   C cart (green moving, blue frozen)   yellow = core",
              kBoardX - 20, boardBottom + 12, 13, kMuted);
+    DrawText("Click a robot, then a tile. Shift+click forces a destination. Right-click deselects.",
+             kBoardX - 20, boardBottom + 30, 13, kMuted);
 
     drawMapControls(game, ui);
     drawStateLines(game, 130);
     drawPreviewControls(game, 275);
+    drawPlanRows(game, 275);
 }
 
 } // namespace relay
