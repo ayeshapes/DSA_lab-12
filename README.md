@@ -64,17 +64,23 @@ The project leaves the practice grid, click handling, playback controls, BFS, co
 4. Pass the level, direct plans, and your `ReplayHooks` to `validateReplay()`. Your `start` callback creates fresh simulation state and copies the supplied commands into its queues. Your `step` callback executes one tick and reports Running, Delivered, or Failed. Use a separate simulation instance for these trials so the player’s board stays untouched.
 5. The helper tries Scout delays from 0 through 11. It returns the first winning plan and delivery tick, or an empty result. Try the next placement after a rejected replay. If all placements fail, the generator can try the next maze.
 
-## Progress: through Task 6
+## Progress: through Task 7
 
-Task 6 is done: `generateLevel(seed)` in `src/generator.cpp` places the objectives on a seeded maze and keeps only boards whose replay delivers by tick 12.
+Task 7 is done: the raylib window draws the current game state (`src/ui.cpp`), driven by the raylib-free `Game` class (`include/game.hpp`, `src/game.cpp`).
 
-- Runner start: random carved room. Farthest floor tile by BFS (ties: smallest row, then column) is the cart parking dead end; the tile before it is the exit.
-- Route start..exit has L moves (reject if L < 4). Gate at index floor(L/2), core at the next index. With the gate blocked, BFS must not reach the core.
-- Reachable off-route tiles go to `supportPlacements()`. Each placement needs Engineer-to-plate and Scout-to-switch routes with the gate closed, then `validateReplay()` runs them on a separate `Simulation`.
-- One `std::mt19937` is seeded from the user's seed and reused across attempts. An attempt is one maze plus all its placements. After 100 failed attempts the generator reports failure and the fixed map still runs (`GenerationOptions::forceReject` forces this branch for testing).
-- The seed and accepted attempt number are printed and stored in the result.
+- Board size comes from the loaded map (5 x 5 fixed, 7 x 7 generated). Walls, plate, switch, exit, cart parking, gate (solid when closed, outline when open), core, labelled robot circles, cart (green moving / blue frozen), and a gold ring on the Runner while it carries the core.
+- Controls: **Fixed map** loads the training map. Type a seed and press **Generate** (or Enter) for a generated map. The seed and accepted attempt are shown in the header.
+- **Preview step / Preview reset** step the built-in reference plan so every drawn state can be seen. Task 9 replaces them with the real playback controls.
+- `src/warmup.cpp` (target `warmup`) is the raylib warm-up: 5 x 5 grid, tile selection, tick counter with Run / Pause / Step.
 
-Try `task6_check <seed>`. Sample output for seed 12345 is in `evidence/task6_generation_seed12345.txt`.
+## Build and run the window
+
+```sh
+cmake -S . -B build -DRELAY_RAYLIB_SOURCE_DIR="C:/path/to/raylib"
+cmake --build build --config Debug
+```
+
+Run `build\Debug\core_relay.exe` (Visual Studio) or `build/core_relay`. The console checks are listed below.
 
 ### Console checks (no raylib needed)
 

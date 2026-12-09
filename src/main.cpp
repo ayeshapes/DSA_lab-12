@@ -1,15 +1,15 @@
 #include "raylib.h"
+#include "ui.hpp"
 
 int main() {
-    InitWindow(960, 640, "Core Relay Starter");
+    InitWindow(relay::windowWidth, relay::windowHeight, "Core Relay");
     SetTargetFPS(60);
 
+    relay::Game game;
+    relay::UiState ui;
     while (!WindowShouldClose()) {
-        // Warm-up. Read mouse input and update the practice counter here.
         BeginDrawing();
-        ClearBackground(RAYWHITE);
-        DrawText("Core Relay starter project", 32, 32, 28, DARKGRAY);
-        // Warm-up. Draw the practice grid and controls here.
+        relay::uiFrame(game, ui);
         EndDrawing();
     }
 

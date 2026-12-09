@@ -1,0 +1,334 @@
+#include "ui.hpp"
+
+#include "raylib.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace relay {
+
+namespace {
+
+constexpr int kBoardX = 60;
+constexpr int kBoardY = 95;
+constexpr int kPanelX = 660;
+constexpr int kPanelW = 430;
+constexpr int kMaxBoardPx = 560;
+constexpr int kMaxTile = 96;
+
+const Color kInk{35, 38, 46, 255};
+const Color kMuted{110, 115, 125, 255};
+const Color kWall{58, 62, 72, 255};
+const Color kFloor{238, 236, 228, 255};
+const Color kGrid{200, 197, 186, 255};
+const Color kPlate{176, 208, 242, 255};
+const Color kSwitch{244, 190, 215, 255};
+const Color kExit{170, 222, 170, 255};
+const Color kPark{214, 214, 220, 255};
+const Color kGateColor{140, 92, 48, 255};
+const Color kCoreColor{245, 200, 40, 255};
+const Color kCartMoving{20, 150, 140, 255};
+const Color kCartFrozen{70, 120, 190, 255};
+const Color kBlocked{214, 40, 40, 255};
+
+Color robotColor(Robot robot) {
+    switch (robot) {
+        case Robot::Engineer: return Color{40, 100, 200, 255};
+        case Robot::Scout: return Color{200, 60, 140, 255};
+        case Robot::Runner: return Color{230, 120, 20, 255};
+    }
+    return kInk;
+}
+
+const char* robotLetter(Robot robot) {
+    switch (robot) {
+        case Robot::Engineer: return "E";
+        case Robot::Scout: return "S";
+        case Robot::Runner: return "R";
+    }
+    return "?";
+}
+
+struct Layout {
+    float tile = 80.0f;
+    int rows = 0;
+    int cols = 0;
+};
+
+Layout layoutFor(const Level& level) {
+    Layout l;
+    l.rows = rowCount(level.terrain);
+    l.cols = colCount(level.terrain);
+    const int biggest = std::max(l.rows, l.cols);
+    l.tile = static_cast<float>(std::min(kMaxTile, kMaxBoardPx / std::max(1, biggest)));
+    return l;
+}
+
+Vector2 centerOf(Cell cell, const Layout& l) {
+    return {kBoardX + (cell.col + 0.5f) * l.tile, kBoardY + (cell.row + 0.5f) * l.tile};
+}
+
+Rectangle tileRect(Cell cell, const Layout& l) {
+    return {kBoardX + cell.col * l.tile, kBoardY + cell.row * l.tile, l.tile, l.tile};
+}
+
+void drawCentered(const char* text, Vector2 center, int size, Color color) {
+    const int w = MeasureText(text, size);
+    DrawText(text, static_cast<int>(center.x) - w / 2, static_cast<int>(center.y) - size / 2,
+             size, color);
+}
+
+// Word-wrapped text; returns the y just below the last line.
+int drawWrapped(const std::string& text, int x, int y, int maxWidth, int size, Color color,
+                int maxLines = 99) {
+    std::string line;
+    int lines = 0;
+    std::size_t pos = 0;
+    auto flush = [&]() {
+        if (line.empty() || lines >= maxLines) return;
+        DrawText(line.c_str(), x, y, size, color);
+        y += size + 4;
+        ++lines;
+        line.clear();
+    };
+    while (pos <= text.size()) {
+        std::size_t end = text.find(' ', pos);
+        if (end == std::string::npos) end = text.size();
+        const std::string word = text.substr(pos, end - pos);
+        const std::string trial = line.empty() ? word : line + " " + word;
+        if (!line.empty() && MeasureText(trial.c_str(), size) > maxWidth) {
+            flush();
+            line = word;
+        } else {
+            line = trial;
+        }
+        pos = end + 1;
+    }
+    flush();
+    return y;
+}
+
+bool button(Rectangle r, const char* label, bool enabled = true,
+            Color base = Color{225, 228, 235, 255}) {
+    const bool hover = enabled && CheckCollisionPointRec(GetMousePosition(), r);
+    Color fill = base;
+    if (!enabled) fill = Color{235, 235, 238, 255};
+    else if (hover) fill = Color{base.r > 30 ? static_cast<unsigned char>(base.r - 25) : base.r,
+                                 base.g > 30 ? static_cast<unsigned char>(base.g - 25) : base.g,
+                                 base.b > 30 ? static_cast<unsigned char>(base.b - 25) : base.b, 255};
+    DrawRectangleRec(r, fill);
+    DrawRectangleLinesEx(r, 1.0f, enabled ? kMuted : kGrid);
+    drawCentered(label, {r.x + r.width / 2, r.y + r.height / 2}, 16, enabled ? kInk : kGrid);
+    return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+}
+
+void header(const char* text, int y) {
+    DrawText(text, kPanelX, y, 14, kMuted);
+    DrawLine(kPanelX + MeasureText(text, 14) + 8, y + 7, kPanelX + kPanelW, y + 7, kGrid);
+}
+
+std::string planText(const std::vector<Plans::Command>& list) {
+    std::string text;
+    for (const auto& c : list) {
+        if (!text.empty()) text += ' ';
+        text += c ? cellName(*c) : "Wait";
+    }
+    if (text.empty()) return "(empty)";
+    if (text.size() > 40) text = text.substr(0, 37) + "...";
+    return text;
+}
+
+// ============================ board ============================
+
+void drawTiles(const Game& game, const Layout& l) {
+    const Level& lv = game.level();
+    const Simulation& sim = game.sim();
+
+    for (int r = 0; r < l.rows; ++r) {
+        for (int c = 0; c < l.cols; ++c) {
+            const Cell cell{r, c};
+            const Rectangle rect = tileRect(cell, l);
+            if (!isFloor(lv.terrain, cell)) {
+                DrawRectangleRec(rect, kWall);
+                continue;
+            }
+            Color fill = kFloor;
+            const char* label = nullptr;
+            if (cell == lv.plate) { fill = kPlate; label = "plate"; }
+            else if (cell == lv.switchTile) { fill = kSwitch; label = "switch"; }
+            else if (cell == lv.exit) { fill = kExit; label = "exit"; }
+            else if (cell == lv.cartParking) { fill = kPark; label = "park"; }
+            DrawRectangleRec(rect, fill);
+            DrawRectangleLinesEx(rect, 1.0f, kGrid);
+            if (label) {
+                DrawText(label, static_cast<int>(rect.x) + 5, static_cast<int>(rect.y) + 4, 12,
+                         kMuted);
+            }
+        }
+    }
+
+    // Gate: solid brown with bars while closed, outline only while open.
+    const Rectangle g = tileRect(lv.gate, l);
+    if (sim.gateOpen()) {
+        DrawRectangleLinesEx(Rectangle{g.x + 3, g.y + 3, g.width - 6, g.height - 6}, 3.0f, kGateColor);
+        DrawText("open", static_cast<int>(g.x) + 5, static_cast<int>(g.y) + 4, 12, kGateColor);
+    } else {
+        DrawRectangleRec(Rectangle{g.x + 3, g.y + 3, g.width - 6, g.height - 6}, kGateColor);
+        for (int i = 1; i <= 3; ++i) {
+            const float bx = g.x + g.width * i / 4.0f;
+            DrawLineEx({bx, g.y + 6}, {bx, g.y + g.height - 6}, 3.0f, Color{235, 215, 190, 255});
+        }
+        DrawText("gate", static_cast<int>(g.x) + 5, static_cast<int>(g.y) + 4, 12, WHITE);
+    }
+
+    // Core lies on its tile until the Runner collects it.
+    if (!sim.runnerHasCore()) {
+        const Vector2 c = centerOf(lv.core, l);
+        DrawCircleV(c, l.tile * 0.15f, kCoreColor);
+        DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), l.tile * 0.15f, kInk);
+        DrawText("core", static_cast<int>(tileRect(lv.core, l).x) + 5,
+                 static_cast<int>(tileRect(lv.core, l).y) + 4, 12, kMuted);
+    }
+}
+
+void drawLabels(const Layout& l) {
+    for (int c = 0; c < l.cols; ++c) {
+        const std::string s(1, static_cast<char>('A' + c));
+        drawCentered(s.c_str(), {kBoardX + (c + 0.5f) * l.tile, kBoardY - 14.0f}, 16, kMuted);
+    }
+    for (int r = 0; r < l.rows; ++r) {
+        const std::string s = std::to_string(r + 1);
+        drawCentered(s.c_str(), {kBoardX - 16.0f, kBoardY + (r + 0.5f) * l.tile}, 16, kMuted);
+    }
+}
+
+void drawCart(const Game& game, const Layout& l) {
+    const Simulation& sim = game.sim();
+    const Rectangle t = tileRect(sim.cart(), l);
+    const float inset = l.tile * 0.16f;
+    const Rectangle body{t.x + inset, t.y + inset + 4, t.width - 2 * inset, t.height - 2 * inset - 12};
+    const Color color = sim.cartFrozen() ? kCartFrozen : kCartMoving;
+    DrawRectangleRounded(body, 0.25f, 6, color);
+    drawCentered("C", {body.x + body.width / 2, body.y + body.height / 2}, static_cast<int>(l.tile * 0.34f), WHITE);
+    const char* tag = sim.cartFrozen() ? "frozen" : "moving";
+    drawCentered(tag, {t.x + t.width / 2, t.y + t.height - 9}, 12, color);
+}
+
+void drawRobots(const Game& game, const Layout& l) {
+    const Simulation& sim = game.sim();
+    for (int i = 0; i < robotCount; ++i) {
+        const Robot robot = static_cast<Robot>(i);
+        const Vector2 c = centerOf(sim.position(robot), l);
+        const float radius = l.tile * 0.28f;
+        DrawCircleV(c, radius, robotColor(robot));
+        DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), radius, kInk);
+        drawCentered(robotLetter(robot), c, static_cast<int>(l.tile * 0.30f), WHITE);
+        if (robot == Robot::Runner && sim.runnerHasCore()) { // carrying the core
+            DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), radius + 4, kCoreColor);
+            DrawCircleLines(static_cast<int>(c.x), static_cast<int>(c.y), radius + 5, kCoreColor);
+            DrawCircleV({c.x + radius * 0.8f, c.y - radius * 0.8f}, l.tile * 0.1f, kCoreColor);
+        }
+    }
+}
+
+
+
+// ============================ panel ============================
+
+void drawMapControls(Game& game, UiState& ui) {
+    header("MAP", 20);
+    if (button({static_cast<float>(kPanelX), 40, 110, 30}, "Fixed map")) game.loadFixed();
+
+    DrawText("Seed", kPanelX + 124, 48, 16, kInk);
+    const Rectangle box{static_cast<float>(kPanelX + 170), 40, 110, 30};
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        ui.seedFocused = CheckCollisionPointRec(GetMousePosition(), box);
+    }
+    DrawRectangleRec(box, WHITE);
+    DrawRectangleLinesEx(box, ui.seedFocused ? 2.0f : 1.0f, ui.seedFocused ? robotColor(Robot::Engineer) : kMuted);
+    DrawText(ui.seedText.c_str(), static_cast<int>(box.x) + 8, 47, 18, kInk);
+    if (ui.seedFocused) {
+        for (int key = GetCharPressed(); key > 0; key = GetCharPressed()) {
+            if (key >= '0' && key <= '9' && ui.seedText.size() < 9) ui.seedText.push_back(static_cast<char>(key));
+        }
+        if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && !ui.seedText.empty()) {
+            ui.seedText.pop_back();
+        }
+    }
+    const bool enter = ui.seedFocused && IsKeyPressed(KEY_ENTER);
+    if (button({static_cast<float>(kPanelX + 292), 40, 110, 30}, "Generate") || enter) {
+        const unsigned seed = ui.seedText.empty()
+                                  ? 0u
+                                  : static_cast<unsigned>(std::strtoul(ui.seedText.c_str(), nullptr, 10));
+        game.generate(seed);
+    }
+    drawWrapped(game.status(), kPanelX, 80, kPanelW, 14, kInk, 2);
+}
+
+void drawStateLines(const Game& game, int y) {
+    const Simulation& sim = game.sim();
+    header("STATE", y);
+    y += 22;
+    std::string line = "Tick " + std::to_string(sim.tick()) + " / " + std::to_string(tickLimit);
+    DrawText(line.c_str(), kPanelX, y, 18, kInk);
+    y += 24;
+    std::string outcome = "in progress";
+    if (sim.result() == ReplayResult::Delivered) outcome = "DELIVERED - mission won";
+    else if (sim.result() == ReplayResult::Failed) outcome = "FAILED - deadline reached";
+    else if (sim.tick() == 0) outcome = "not started";
+    const Color outcomeColor = sim.result() == ReplayResult::Delivered ? Color{30, 130, 50, 255}
+                               : sim.result() == ReplayResult::Failed ? kBlocked : kInk;
+    DrawText(("Outcome: " + outcome).c_str(), kPanelX, y, 16, outcomeColor);
+    y += 22;
+    DrawText(sim.gateOpen() ? "Gate: open (Engineer on plate)" : "Gate: closed", kPanelX, y, 16, kInk);
+    y += 22;
+    const std::string cart = std::string("Cart: ") + (sim.cartFrozen() ? "frozen" : "moving") +
+                             " at " + cellName(sim.cart());
+    DrawText(cart.c_str(), kPanelX, y, 16, sim.cartFrozen() ? kCartFrozen : kCartMoving);
+    y += 22;
+    const std::string core = sim.runnerHasCore() ? "Core: carried by the Runner"
+                                                 : "Core: on the floor at " + cellName(game.level().core);
+    DrawText(core.c_str(), kPanelX, y, 16, sim.runnerHasCore() ? Color{170, 120, 0, 255} : kInk);
+}
+
+void drawPreviewControls(Game& game, int y) {
+    header("PREVIEW (reference plan)", y);
+    if (button({static_cast<float>(kPanelX), static_cast<float>(y + 22), 120, 30}, "Preview step")) game.previewStep();
+    if (button({static_cast<float>(kPanelX + 130), static_cast<float>(y + 22), 120, 30}, "Preview reset")) game.previewReset();
+}
+
+
+
+} // namespace
+
+void uiFrame(Game& game, UiState& ui) {
+    const Layout l = layoutFor(game.level());
+
+    // ---- input ----
+
+    // ---- draw ----
+    ClearBackground(Color{250, 249, 245, 255});
+    DrawText("Core Relay", kBoardX, 24, 30, kInk);
+    const std::string mapInfo = game.source() == MapSource::Fixed
+        ? std::string("fixed training map")
+        : "generated map - seed " + std::to_string(game.seed()) + ", accepted attempt " +
+              std::to_string(game.acceptedAttempt());
+    DrawText(mapInfo.c_str(), kBoardX + 190, 34, 16, kMuted);
+
+    drawLabels(l);
+    drawTiles(game, l);
+    drawCart(game, l);
+    drawRobots(game, l);
+
+    const int boardBottom = kBoardY + static_cast<int>(l.rows * l.tile);
+    DrawText("E Engineer   S Scout   R Runner   C cart (green moving, blue frozen)   yellow = core",
+             kBoardX - 20, boardBottom + 12, 13, kMuted);
+
+    drawMapControls(game, ui);
+    drawStateLines(game, 130);
+    drawPreviewControls(game, 275);
+}
+
+} // namespace relay
