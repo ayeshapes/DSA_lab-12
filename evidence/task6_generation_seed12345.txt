@@ -1,0 +1,23 @@
+Seed 12345
+Accepted attempt number: 5
+Generated map: seed 12345, accepted attempt 5, replay delivers on tick 11
+Maze: rooms visited 9, passages 8, reachable floor 17
+Support placements replayed: 1 | rejected attempts: route too short 0, core reachable 0, no placement 4, replay rejected 0
+  # # # # # # # 
+  # C # E P R # 
+  # X # S # . # 
+  # . # w # . # 
+  # . # # # . # 
+  # . . o G . # 
+  # # # # # # # 
+  E/S/R robots  C cart parking  P plate  w switch  G gate  o core  X exit
+Runner F2  gate E6  core D6  exit B3  cart parking B2
+Engineer D2 -> plate E2, Scout D3 -> switch D4
+Winning replay (delivers on tick 11):
+  Engineer: E2
+  Scout:    D4
+  Runner:   F3 F4 F5 F6 E6 D6 C6 B6 B5 B4 B3
+Same seed twice: identical layout, plan and attempt number
+Forced rejection: Map generation failed after 100 attempts (seed 12345). The fixed map can still be played.
+Seeds 1..500: accepted 500, no board 0, mean accepted attempt 1.678, worst 8
+task6_check: 27691/27691 checks passed

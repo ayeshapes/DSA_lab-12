@@ -10,12 +10,12 @@ target_include_directories(relay_support PUBLIC include)
 target_compile_features(relay_support PUBLIC cxx_std_17)
 
 # Our simulation code. No raylib in here.
-add_library(relay_core STATIC src/relay_core.cpp src/maze.cpp)
+add_library(relay_core STATIC src/relay_core.cpp src/maze.cpp src/generator.cpp)
 target_link_libraries(relay_core PUBLIC relay_support)
 
 # Console checks (no raylib needed).
 enable_testing()
-foreach(check task1_check task2_check task3_check task4_traces task5_check)
+foreach(check task1_check task2_check task3_check task4_traces task5_check task6_check)
     add_executable(${check} tests/${check}.cpp)
     target_link_libraries(${check} PRIVATE relay_core)
     add_test(NAME ${check} COMMAND ${check} 12345)
