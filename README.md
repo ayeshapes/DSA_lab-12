@@ -64,21 +64,12 @@ The project leaves the practice grid, click handling, playback controls, BFS, co
 4. Pass the level, direct plans, and your `ReplayHooks` to `validateReplay()`. Your `start` callback creates fresh simulation state and copies the supplied commands into its queues. Your `step` callback executes one tick and reports Running, Delivered, or Failed. Use a separate simulation instance for these trials so the player’s board stays untouched.
 5. The helper tries Scout delays from 0 through 11. It returns the first winning plan and delivery tick, or an empty result. Try the next placement after a rejected replay. If all placements fail, the generator can try the next maze.
 
-## Progress: through Task 9
+## Progress: through Task 10
 
-Task 9 is done: playback controls and blocked-move explanations (`Game::run/pause/step/reset/update`).
+Task 10 is done: demonstration evidence and the playtest record.
 
-| Control | Behaviour |
-|---|---|
-| Run (Space) | Starts from the plans, or resumes with the current queues. `update()` adds `GetFrameTime()` and calls `stepTick()` for every 0.5 s. |
-| Pause (Space) | Freezes the clock; the window keeps drawing and reading input. |
-| Step (N) | From planning or pause, exactly one tick, then stays paused unless the mission ends. |
-| Reset (R) | Back to planning on the same map: tick 0, initial state, run history cleared, plans kept. |
-
-- Plans can be edited before a run and after Reset only. Playback stops on delivery or at tick 12.
-- The panel shows tick out of 12, mode, outcome, gate and cart state, the next command per robot and the recent events. A blocked destination is outlined in red with its cause, and the event reads like `Tick 2 | Runner at B3 | C3 blocked by closed gate | Move retained`.
-
-Console check: `task9_check` (output in `evidence/task9_playback_checks.txt`).
+- `task10_check` replays the four demonstrations through the same `Game` calls the window uses: console vs window run compared tick by tick, a five-second pause followed by one Step, a repeated seed with Reset, edge planning on a generated 7 x 7 board, and the scripted broken-Engineer playtest. Output: `evidence/task10_run_comparison.txt`.
+- `evidence/task10_playtest_notes.md` holds the classmate playtest record.
 
 ## Build and run the window
 
@@ -88,6 +79,8 @@ cmake --build build --config Debug
 ```
 
 Run `build\Debug\core_relay.exe` (Visual Studio) or `build/core_relay`.
+
+Controls: click a robot, then a tile, to plan. Wait and Clear Plan edit the selected robot. Space runs or pauses, N steps, R resets. Shift+click forces a destination, right-click deselects. Type a seed and press Generate for a generated map.
 
 ### Console checks (no raylib needed)
 

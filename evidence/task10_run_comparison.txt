@@ -1,0 +1,54 @@
+
+==================== Compare two runs: fixed plan, console Simulation vs Game (window path) ====================
+tick | console positions / queue fronts | window matches
+  1  | E B2  S B4  R B3  cart E4 (frozen)  gate open  core on floor | E=Wait S=- R=C3 | match
+  2  | E B2  S B4  R C3  cart E4 (frozen)  gate open  core on floor | E=Wait S=- R=D3 | match
+  3  | E B2  S B4  R D3  cart E4 (frozen)  gate open  core carried | E=A2 S=- R=E3 | match
+  4  | E A2  S B4  R E3  cart E4 (frozen)  gate closed  core carried | E=- S=- R=- | match
+Outcome: console Delivered at tick 4, window Delivered at tick 4
+
+==================== Pause and step ====================
+Paused at tick 2; after 5 s paused: tick 2
+After one Step: tick 3
+
+==================== Repeat a seed ====================
+Generated map: seed 12345, accepted attempt 5, replay delivers on tick 11
+Seed 12345, accepted attempt 5
+Run 1: Delivered at tick 11
+   Tick 1 | Engineer on plate: gate opens
+   Tick 1 | Scout on switch: cart frozen at B2
+   Tick 6 | Runner collects the core at D6
+   Tick 11 | Runner delivers the core at B3
+Run 2 (after Reset): Delivered at tick 11
+Generated map: seed 12345, accepted attempt 5, replay delivers on tick 11
+Generating seed 12345 again: identical layout
+
+==================== Change map size: edge planning on a generated 7 x 7 board ====================
+Generated map: seed 12345, accepted attempt 5, replay delivers on tick 11
+Border pixels checked: 24 (all map to the clicked tile)
+Runner planned from F2 to F6: 4 moves
+
+==================== Playtest script: broken Engineer plan -> failed move -> reset -> edit -> win ====================
+   Tick 1 | Engineer on plate: gate opens
+   Tick 1 | Scout on switch: cart frozen at E4
+   Tick 2 | Engineer left plate: gate closes
+   Tick 2 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 3 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 4 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 5 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 6 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 7 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 8 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 9 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 10 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 11 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 12 | Runner at B3 | C3 blocked by closed gate | Move retained
+   Tick 12 | Deadline reached, core not delivered
+Result: Failed at tick 12
+   Tick 1 | Engineer on plate: gate opens
+   Tick 1 | Scout on switch: cart frozen at E4
+   Tick 3 | Engineer left plate: gate closes
+   Tick 3 | Runner collects the core at D3
+   Tick 4 | Runner delivers the core at E3
+After repair: Delivered at tick 4
+task10_check: 41/41 checks passed
