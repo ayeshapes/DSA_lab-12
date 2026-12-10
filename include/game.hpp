@@ -18,6 +18,15 @@ enum class MapSource { Fixed, Generated };
 std::optional<Cell> pixelToCell(float x, float y, float originX, float originY,
                                 float tileSize, int rows, int cols);
 
+inline constexpr double tickSeconds = 0.5; // one simulation tick per 0.5 s of running time
+
+enum class Mode { Planning, Running, Paused, Finished };
+const char* modeName(Mode mode);
+
+struct GameEvent {
+    int tick = 0;
+    std::string text; // e.g. "Tick 2 | Runner at B3 | C3 blocked by closed gate | Move retained"
+};
 
 class Game {
 public:
@@ -37,10 +46,6 @@ public:
     const std::string& status() const { return status_; }
     void setStatus(std::string text) { status_ = std::move(text); }
 
-    // Preview only (replaced by the playback controls in Task 9): steps the
-    // built-in reference plan so the drawing can show every kind of state.
-    void previewStep();
-    void previewReset();
 
     // ---------------- Task 8: planning ----------------
     const PlanEditor& editor() const { return editor_; }
@@ -58,9 +63,27 @@ public:
     bool clearPlan();                        // only the selected robot's list
     bool loadReplayPlan();                   // generated maps: the validated winning plan
 
+    // ---------------- Task 9: playback ----------------
+    Mode mode() const { return mode_; }
+    bool canEdit() const { return mode_ == Mode::Planning; }
+    void run();                 // start, or resume with the current queues
+    void pause();               // freeze the simulation clock
+    void step();                // exactly one tick from Planning or Paused
+    void reset();               // back to Planning on the same map, plans kept
+    void update(double seconds);// call every frame with GetFrameTime()
+
+    int tick() const { return sim_.tick(); }
+    double clock() const { return clock_; }  // seconds accumulated towards the next tick
+    std::string nextCommand(Robot robot) const; // "B3", "Wait" or "-"
+    const std::vector<GameEvent>& events() const { return events_; }
+    // Blocked moves of the most recent tick (to highlight the destination).
+    std::vector<ActionRecord> blockedLastTick() const;
 
 private:
     void installLevel(const Level& level, MapSource source, const Plans* replay);
+    void advance();                       // one stepTick() + event log
+    void recordEvents(const TickLog& log);
+    void beginRun();
 
     Level level_;
     Simulation sim_;
@@ -70,9 +93,11 @@ private:
     std::string status_;
     Plans replay_;      // validated winning plan of a generated map
     bool hasReplay_ = false;
-    bool previewing_ = false;
     PlanEditor editor_;
     std::optional<Robot> selected_;
+    Mode mode_ = Mode::Planning;
+    double clock_ = 0.0;
+    std::vector<GameEvent> events_;
 };
 
 } // namespace relay

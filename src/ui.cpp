@@ -275,6 +275,16 @@ void drawHover(const Layout& l) {
     DrawRectangleLinesEx(tileRect(*cell, l), 2.0f, Color{60, 60, 60, 120});
 }
 
+void drawBlocked(const Game& game, const Layout& l) {
+    for (const ActionRecord& a : game.blockedLastTick()) {
+        const Rectangle r = tileRect(a.target, l);
+        DrawRectangleRec(r, Color{214, 40, 40, 60});
+        DrawRectangleLinesEx(r, 4.0f, kBlocked);
+        DrawRectangle(static_cast<int>(r.x), static_cast<int>(r.y + r.height) - 18,
+                      static_cast<int>(r.width), 18, kBlocked); // cause label on a red strip
+        DrawText(a.reason.c_str(), static_cast<int>(r.x) + 4, static_cast<int>(r.y + r.height) - 15, 12, WHITE);
+    }
+}
 
 // ============================ panel ============================
 
@@ -313,6 +323,7 @@ void drawStateLines(const Game& game, int y) {
     header("STATE", y);
     y += 22;
     std::string line = "Tick " + std::to_string(sim.tick()) + " / " + std::to_string(tickLimit);
+    line += "     Mode: " + std::string(modeName(game.mode()));
     DrawText(line.c_str(), kPanelX, y, 18, kInk);
     y += 24;
     std::string outcome = "in progress";
@@ -334,11 +345,6 @@ void drawStateLines(const Game& game, int y) {
     DrawText(core.c_str(), kPanelX, y, 16, sim.runnerHasCore() ? Color{170, 120, 0, 255} : kInk);
 }
 
-void drawPreviewControls(Game& game, int y) {
-    header("PREVIEW (reference plan)", y);
-    if (button({static_cast<float>(kPanelX), static_cast<float>(y + 22), 120, 30}, "Preview step")) game.previewStep();
-    if (button({static_cast<float>(kPanelX + 130), static_cast<float>(y + 22), 120, 30}, "Preview reset")) game.previewReset();
-}
 
 void drawPlanRows(Game& game, int y) {
     header("PLANS (one row per robot)", y);
@@ -352,6 +358,9 @@ void drawPlanRows(Game& game, int y) {
         DrawCircleV({row.x + 18, row.y + 22}, 12, robotColor(robot));
         drawCentered(robotLetter(robot), {row.x + 18, row.y + 22}, 14, WHITE);
         DrawText(robotName(robot), static_cast<int>(row.x) + 38, static_cast<int>(row.y) + 5, 15, kInk);
+        const std::string next = "next: " + game.nextCommand(robot);
+        DrawText(next.c_str(), static_cast<int>(row.x + row.width) - MeasureText(next.c_str(), 14) - 8,
+                 static_cast<int>(row.y) + 6, 14, kMuted);
         DrawText(planText(game.editor().commands(robot)).c_str(), static_cast<int>(row.x) + 38,
                  static_cast<int>(row.y) + 24, 14, kMuted);
         if (CheckCollisionPointRec(GetMousePosition(), row) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -360,7 +369,7 @@ void drawPlanRows(Game& game, int y) {
         y += 50;
     }
     const bool haveSel = game.selected().has_value();
-    const bool editable = true;
+    const bool editable = game.canEdit();
     if (button({static_cast<float>(kPanelX), static_cast<float>(y), 90, 30}, "Wait", haveSel && editable)) game.addWait();
     if (button({static_cast<float>(kPanelX + 100), static_cast<float>(y), 110, 30}, "Clear Plan", haveSel && editable)) game.clearPlan();
     if (button({static_cast<float>(kPanelX + 220), static_cast<float>(y), 130, 30}, "Load replay",
@@ -369,6 +378,32 @@ void drawPlanRows(Game& game, int y) {
     }
 }
 
+void drawPlayback(Game& game, int y) {
+    header("PLAYBACK", y);
+    y += 22;
+    const Mode m = game.mode();
+    const bool canRun = m == Mode::Planning || m == Mode::Paused;
+    if (button({static_cast<float>(kPanelX), static_cast<float>(y), 90, 32}, m == Mode::Paused ? "Resume" : "Run",
+               canRun, Color{190, 230, 195, 255})) game.run();
+    if (button({static_cast<float>(kPanelX + 100), static_cast<float>(y), 90, 32}, "Pause", m == Mode::Running,
+               Color{250, 225, 170, 255})) game.pause();
+    if (button({static_cast<float>(kPanelX + 200), static_cast<float>(y), 90, 32}, "Step", canRun)) game.step();
+    if (button({static_cast<float>(kPanelX + 300), static_cast<float>(y), 90, 32}, "Reset", true,
+               Color{245, 200, 200, 255})) game.reset();
+    DrawText("Space run/pause   N step   R reset", kPanelX, y + 42, 13, kMuted);
+}
+
+void drawEvents(const Game& game, int y) {
+    header("RECENT EVENTS", y);
+    y += 22;
+    const auto& events = game.events();
+    const std::size_t first = events.size() > 5 ? events.size() - 5 : 0;
+    if (events.empty()) DrawText("(none yet)", kPanelX, y, 13, kMuted);
+    for (std::size_t i = first; i < events.size(); ++i) {
+        const bool blocked = events[i].text.find("blocked") != std::string::npos;
+        y = drawWrapped(events[i].text, kPanelX, y, kPanelW, 12, blocked ? kBlocked : kInk, 1);
+    }
+}
 
 } // namespace
 
@@ -376,6 +411,14 @@ void uiFrame(Game& game, UiState& ui) {
     const Layout l = layoutFor(game.level());
 
     // ---- input ----
+    game.update(GetFrameTime()); // accumulate frame time; one tick per 0.5 s while running
+    if (!ui.seedFocused) {
+        if (IsKeyPressed(KEY_SPACE)) {
+            if (game.mode() == Mode::Running) game.pause(); else game.run();
+        }
+        if (IsKeyPressed(KEY_N)) game.step();
+        if (IsKeyPressed(KEY_R)) game.reset();
+    }
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         // Ignore clicks outside the board; otherwise convert pixels to row/column.
         const auto cell = pixelToCell(static_cast<float>(GetMouseX()), static_cast<float>(GetMouseY()),
@@ -398,6 +441,7 @@ void uiFrame(Game& game, UiState& ui) {
     drawPlans(game, l);
     drawCart(game, l);
     drawRobots(game, l);
+    drawBlocked(game, l);
     drawHover(l);
 
     const int boardBottom = kBoardY + static_cast<int>(l.rows * l.tile);
@@ -408,8 +452,9 @@ void uiFrame(Game& game, UiState& ui) {
 
     drawMapControls(game, ui);
     drawStateLines(game, 130);
-    drawPreviewControls(game, 275);
     drawPlanRows(game, 275);
+    drawPlayback(game, 490);
+    drawEvents(game, 578);
 }
 
 } // namespace relay

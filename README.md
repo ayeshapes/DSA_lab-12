@@ -64,17 +64,21 @@ The project leaves the practice grid, click handling, playback controls, BFS, co
 4. Pass the level, direct plans, and your `ReplayHooks` to `validateReplay()`. Your `start` callback creates fresh simulation state and copies the supplied commands into its queues. Your `step` callback executes one tick and reports Running, Delivered, or Failed. Use a separate simulation instance for these trials so the player’s board stays untouched.
 5. The helper tries Scout delays from 0 through 11. It returns the first winning plan and delivery tick, or an empty result. Try the next placement after a rejected replay. If all placements fail, the generator can try the next maze.
 
-## Progress: through Task 8
+## Progress: through Task 9
 
-Task 8 is done: mouse planning. `Game::clickCell()` holds the rules, `pixelToCell()` converts a click to a row and column (subtract the board origin, divide by the tile size, round down; clicks outside the board are ignored).
+Task 9 is done: playback controls and blocked-move explanations (`Game::run/pause/step/reset/update`).
 
-- Click a robot (or its row in the PLANS list) to select it. Click a tile to append the BFS route from its planned endpoint. The route is drawn in the robot's colour and numbered for the selected robot.
-- Clicking a different robot switches the selection. **Shift+click** always plans a destination (use it to target another robot's tile). Right-click deselects.
-- **Wait** appends one idle tick. **Clear Plan** empties only the selected robot's list. **Load replay** fills the plans with the validated winning plan of a generated map.
-- Walls, out-of-bounds and unreachable tiles are rejected and the plan stays unchanged. Switching maps clears all plans.
-- Until Task 9, **Preview step / Preview reset** still step the built-in reference plan.
+| Control | Behaviour |
+|---|---|
+| Run (Space) | Starts from the plans, or resumes with the current queues. `update()` adds `GetFrameTime()` and calls `stepTick()` for every 0.5 s. |
+| Pause (Space) | Freezes the clock; the window keeps drawing and reading input. |
+| Step (N) | From planning or pause, exactly one tick, then stays paused unless the mission ends. |
+| Reset (R) | Back to planning on the same map: tick 0, initial state, run history cleared, plans kept. |
 
-Console check: `task8_check` (output in `evidence/task8_planning_checks.txt`).
+- Plans can be edited before a run and after Reset only. Playback stops on delivery or at tick 12.
+- The panel shows tick out of 12, mode, outcome, gate and cart state, the next command per robot and the recent events. A blocked destination is outlined in red with its cause, and the event reads like `Tick 2 | Runner at B3 | C3 blocked by closed gate | Move retained`.
+
+Console check: `task9_check` (output in `evidence/task9_playback_checks.txt`).
 
 ## Build and run the window
 

@@ -19,9 +19,11 @@ void Game::installLevel(const Level& level, MapSource source, const Plans* repla
     sim_ = Simulation(level_);          // tick 0, initial positions
     hasReplay_ = replay != nullptr;
     replay_ = replay ? *replay : Plans{};
-    previewing_ = false;
     editor_ = PlanEditor(level_);       // switching levels clears the old plans
     selected_.reset();
+    mode_ = Mode::Planning;
+    clock_ = 0.0;
+    events_.clear();
 }
 
 void Game::loadFixed() {
@@ -47,18 +49,6 @@ bool Game::generate(unsigned seed) {
     return true;
 }
 
-void Game::previewStep() {
-    if (!previewing_) {
-        sim_.start(hasReplay_ ? replay_ : trainingPlan());
-        previewing_ = true;
-    }
-    sim_.stepTick();
-}
-
-void Game::previewReset() {
-    sim_.reset();
-    previewing_ = false;
-}
 
 // ============================ Task 8: planning ============================
 
@@ -82,6 +72,10 @@ std::optional<Robot> Game::robotAt(Cell cell) const {
 }
 
 void Game::select(Robot robot) {
+    if (!canEdit()) {
+        status_ = "Press Reset to edit the plans.";
+        return;
+    }
     selected_ = robot;
     status_ = std::string(robotName(robot)) + " selected. Click a tile to add a route.";
 }
@@ -91,6 +85,10 @@ void Game::deselect() {
 }
 
 void Game::clickCell(Cell cell, bool forceDestination) {
+    if (!canEdit()) {
+        status_ = "Press Reset to edit the plans.";
+        return;
+    }
     const std::optional<Robot> there = robotAt(cell);
     if (!forceDestination && there && (!selected_ || *there != *selected_)) {
         select(*there);
@@ -104,6 +102,10 @@ void Game::clickCell(Cell cell, bool forceDestination) {
 }
 
 bool Game::planDestination(Cell destination) {
+    if (!canEdit()) {
+        status_ = "Press Reset to edit the plans.";
+        return false;
+    }
     if (!selected_) {
         status_ = "Select a robot first (click it).";
         return false;
@@ -130,6 +132,10 @@ bool Game::planDestination(Cell destination) {
 }
 
 bool Game::addWait() {
+    if (!canEdit()) {
+        status_ = "Press Reset to edit the plans.";
+        return false;
+    }
     if (!selected_) {
         status_ = "Select a robot first (click it).";
         return false;
@@ -140,6 +146,10 @@ bool Game::addWait() {
 }
 
 bool Game::clearPlan() {
+    if (!canEdit()) {
+        status_ = "Press Reset to edit the plans.";
+        return false;
+    }
     if (!selected_) {
         status_ = "Select a robot first (click it).";
         return false;
@@ -150,6 +160,10 @@ bool Game::clearPlan() {
 }
 
 bool Game::loadReplayPlan() {
+    if (!canEdit()) {
+        status_ = "Press Reset to edit the plans.";
+        return false;
+    }
     if (!hasReplay_) {
         status_ = "No validated replay: generate a map first.";
         return false;
@@ -159,5 +173,123 @@ bool Game::loadReplayPlan() {
     return true;
 }
 
+// ============================ Task 9: playback ============================
+
+const char* modeName(Mode mode) {
+    switch (mode) {
+        case Mode::Planning: return "Planning";
+        case Mode::Running: return "Running";
+        case Mode::Paused: return "Paused";
+        case Mode::Finished: return "Finished";
+    }
+    return "?";
+}
+
+void Game::beginRun() {
+    sim_.start(editor_.plans()); // copy the editable lists into the FIFO queues
+    events_.clear();
+    clock_ = 0.0;
+}
+
+void Game::run() {
+    if (mode_ == Mode::Running || mode_ == Mode::Finished) return;
+    if (mode_ == Mode::Planning) beginRun(); // Paused resumes with the current queues
+    mode_ = Mode::Running;
+    selected_.reset();
+    status_ = "Running.";
+}
+
+void Game::pause() {
+    if (mode_ != Mode::Running) return;
+    mode_ = Mode::Paused;
+    status_ = "Paused. Step advances one tick; Run resumes.";
+}
+
+void Game::step() {
+    if (mode_ == Mode::Running || mode_ == Mode::Finished) return;
+    if (mode_ == Mode::Planning) {
+        beginRun();
+        selected_.reset();
+    }
+    advance();
+    if (mode_ != Mode::Finished) {
+        mode_ = Mode::Paused;
+        status_ = "Stepped one tick.";
+    }
+}
+
+void Game::reset() {
+    sim_.reset();                // initial level, tick 0, empty history and queues
+    mode_ = Mode::Planning;      // editable plans are untouched
+    clock_ = 0.0;
+    events_.clear();
+    status_ = "Reset. Edit the plans or press Run.";
+}
+
+void Game::update(double seconds) {
+    if (mode_ != Mode::Running) return; // Pause freezes the clock
+    clock_ += seconds;
+    while (clock_ >= tickSeconds && mode_ == Mode::Running) {
+        clock_ -= tickSeconds;
+        advance();
+    }
+}
+
+void Game::advance() {
+    const ReplayResult result = sim_.stepTick();
+    recordEvents(sim_.history().back());
+    if (result != ReplayResult::Running) {
+        mode_ = Mode::Finished; // stop advancing on victory or timeout
+        status_ = result == ReplayResult::Delivered ? "Mission complete: core delivered."
+                                                    : "Deadline reached: core not delivered.";
+    }
+}
+
+void Game::recordEvents(const TickLog& log) {
+    const auto& history = sim_.history();
+    const bool wasOpen = history.size() > 1 ? history[history.size() - 2].gateOpen : false;
+    const bool hadCore = history.size() > 1 ? history[history.size() - 2].hasCore : false;
+    const bool wasFrozen = history.size() > 1 ? history[history.size() - 2].cartFrozen : false;
+    auto add = [&](const std::string& text) {
+        events_.push_back({log.tick, "Tick " + std::to_string(log.tick) + " | " + text});
+    };
+
+    if (log.gateOpen != wasOpen) add(log.gateOpen ? "Engineer on plate: gate opens"
+                                                  : "Engineer left plate: gate closes");
+    if (log.cartFrozen && !wasFrozen) add("Scout on switch: cart frozen at " + cellName(log.cart));
+    if (log.hasCore && !hadCore) add("Runner collects the core at " + cellName(log.positions[2]));
+    for (const ActionRecord& a : log.actions) {
+        if (a.kind != ActionKind::Blocked) continue;
+        const bool byObstacle = a.reason == "closed gate" || a.reason == "wall";
+        add(std::string(robotName(a.robot)) + " at " + cellName(a.from) + " | " +
+            cellName(a.target) + (byObstacle ? " blocked by " : " blocked: ") + a.reason +
+            " | Move retained");
+    }
+    if (log.result == ReplayResult::Delivered) {
+        add("Runner delivers the core at " + cellName(log.positions[2]));
+    } else if (log.result == ReplayResult::Failed) {
+        add("Deadline reached, core not delivered");
+    }
+}
+
+std::string Game::nextCommand(Robot robot) const {
+    if (mode_ == Mode::Planning) { // nothing queued yet: the front of the editable list
+        const auto& list = editor_.commands(robot);
+        if (list.empty()) return "-";
+        return list.front() ? cellName(*list.front()) : "Wait";
+    }
+    const CommandQueue& q = sim_.queue(robot);
+    if (q.empty()) return "-";
+    return q.front() ? cellName(*q.front()) : "Wait";
+}
+
+std::vector<ActionRecord> Game::blockedLastTick() const {
+    std::vector<ActionRecord> blocked;
+    if (mode_ == Mode::Planning || sim_.history().empty()) return blocked;
+    for (const ActionRecord& a : sim_.history().back().actions) {
+        if (a.kind == ActionKind::Blocked) blocked.push_back(a);
+    }
+    return blocked;
+}
 
 } // namespace relay
